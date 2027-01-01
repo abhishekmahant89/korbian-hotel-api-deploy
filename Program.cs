@@ -270,6 +270,7 @@ try
         try
         {
             await HotelSyncEndpoints.EnsureHotelSyncSchemaAsync(db, useSqlite);
+            await GuestReportingEndpoints.EnsureGuestReportingSchemaAsync(db, useSqlite);
             if (!useSqlite)
             {
                 await db.Database.ExecuteSqlRawAsync(@"
@@ -434,6 +435,7 @@ catch (Exception ex)
 // Map License Server API & Developer Web Portal
 app.MapLicenseEndpoints();
 app.MapHotelSyncEndpoints(useSqlite);
+app.MapGuestReportingEndpoints(useSqlite);
 
 // Requirement 7: Health Endpoint
 app.MapGet("/health", () => Results.Ok(new
