@@ -1,0 +1,22 @@
+## Visual Studio & .NET Core
+bin/
+obj/
+publish/
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+
+## SQLite & Temporary / Log Files
+*.db
+!licenses.db
+*.db
+!licenses.db-shm
+*.db
+!licenses.db-wal
+*.dump
+*.log
+api_run.log
+out.log
+err.log
