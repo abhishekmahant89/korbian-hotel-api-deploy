@@ -216,6 +216,9 @@ public static class DeveloperPortal
             <p>Developer Central Portal • Live Multi-Process Tracking • Installed / Uninstalled History • Data Sync &amp; Error Logs</p>
         </div>
         <div style=""display: flex; gap: 12px; align-items: center;"">
+            <button onclick=""openMasterRecoveryModal()"" style=""background: #D97706; color: white; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; border: none; box-shadow: 0 4px 14px rgba(217,119,6,0.35); transition: 0.15s;"">
+                🔐 Master Recovery
+            </button>
             <button onclick=""openResetHistoryModal()"" style=""background: #DC2626; color: white; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; border: none; box-shadow: 0 4px 14px rgba(220,38,38,0.35); transition: 0.15s;"">
                 🗑️ Reset History <span id=""resetHistoryBadge"" style=""font-size: 11px; background: rgba(0,0,0,0.3); padding: 2px 7px; border-radius: 8px;"">0</span>
             </button>
@@ -503,6 +506,48 @@ public static class DeveloperPortal
             <div style=""display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 12px; color: var(--text-muted);"">
                 <span id=""resetHistoryCountText"">Total 0 reset events logged</span>
                 <button class=""btn-cancel"" onclick=""closeResetHistoryModal()"">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Master Password Recovery Modal -->
+    <div id=""masterRecoveryModal"" class=""modal-overlay"">
+        <div class=""modal"" style=""width: 920px; max-width: 96vw; max-height: 90vh; display: flex; flex-direction: column;"">
+            <div style=""display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;"">
+                <h3 style=""font-size: 18px; color: #FBBF24; margin: 0;"">🔐 Master PIN &amp; Password Recovery (Developer Only)</h3>
+                <button class=""details-close"" onclick=""closeMasterRecoveryModal()"">✕</button>
+            </div>
+            <p style=""font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;"">
+                Enter your <strong>Developer Password</strong> (configured via <code>DEVELOPER_MASTER_PASSWORD</code> on Render) to view encrypted Master PIN/Password escrow records or generate today's offline reset code. Every access is audit-logged.
+            </p>
+            <div style=""display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;"">
+                <input type=""password"" id=""devRecoveryPwd"" class=""modal-input"" placeholder=""Developer Password"" style=""width: 240px; margin: 0; padding: 9px 10px;"">
+                <input type=""text"" id=""devRecoveryMachineId"" class=""modal-input"" placeholder=""Machine ID (optional filter, e.g. MPOS-...)"" style=""width: 260px; margin: 0; padding: 9px 10px;"">
+                <button type=""button"" onclick=""fetchMasterRecovery()"" style=""background: #D97706; color: white; padding: 9px 14px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer;"">👁️ Show Master Password</button>
+                <button type=""button"" onclick=""generateOfflineResetCode()"" style=""background: #0284C7; color: white; padding: 9px 14px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer;"">🔑 Offline Reset Code</button>
+                <button type=""button"" onclick=""loadMasterRecoveryAudit()"" style=""background: #334155; color: white; padding: 9px 12px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer;"">📋 Audit</button>
+            </div>
+            <div id=""masterRecoveryStatus"" style=""font-size: 12.5px; margin-bottom: 10px; color: #38BDF8;""></div>
+            <div id=""offlineCodeBox"" style=""display:none; background:#0F172A; border:1px solid #0284C7; border-radius:8px; padding:12px; margin-bottom:12px; font-size:13px;""></div>
+            <div style=""flex:1; overflow-y:auto; border:1px solid var(--border-color); border-radius:8px; background:rgba(15,23,42,0.6); max-height:46vh;"">
+                <table style=""width:100%; border-collapse:collapse; font-size:12px; text-align:left;"">
+                    <thead id=""masterRecoveryThead"" style=""background:#1E293B; position:sticky; top:0;"">
+                        <tr>
+                            <th style=""padding:10px;"">Machine ID</th>
+                            <th style=""padding:10px;"">Restaurant / User</th>
+                            <th style=""padding:10px;"">Username</th>
+                            <th style=""padding:10px;"">Master PIN</th>
+                            <th style=""padding:10px;"">Master Password</th>
+                            <th style=""padding:10px;"">Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody id=""masterRecoveryTbody"">
+                        <tr><td colspan=""6"" style=""padding:20px; text-align:center; color:var(--text-muted);"">Enter developer password to unlock records.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div style=""display:flex; justify-content:flex-end; margin-top:12px;"">
+                <button class=""btn-cancel"" onclick=""closeMasterRecoveryModal()"">Close</button>
             </div>
         </div>
     </div>
@@ -1071,6 +1116,117 @@ public static class DeveloperPortal
         function escapeHtml(text) {
             if (!text) return '';
             return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/""/g, '&quot;');
+        }
+
+        // Master Recovery Modal (Developer Only)
+        function openMasterRecoveryModal() {
+            document.getElementById('masterRecoveryModal').style.display = 'flex';
+            document.getElementById('offlineCodeBox').style.display = 'none';
+            document.getElementById('masterRecoveryStatus').innerText = '';
+        }
+
+        function closeMasterRecoveryModal() {
+            document.getElementById('masterRecoveryModal').style.display = 'none';
+            document.getElementById('devRecoveryPwd').value = '';
+            document.getElementById('masterRecoveryTbody').innerHTML = '<tr><td colspan=""6"" style=""padding:20px; text-align:center; color:var(--text-muted);"">Locked. Enter developer password to view records.</td></tr>';
+            document.getElementById('offlineCodeBox').style.display = 'none';
+        }
+
+        async function fetchMasterRecovery() {
+            const pwd = document.getElementById('devRecoveryPwd').value;
+            const mid = document.getElementById('devRecoveryMachineId').value.trim();
+            const statusEl = document.getElementById('masterRecoveryStatus');
+            if (!pwd) { statusEl.style.color = '#F87171'; statusEl.innerText = 'Please enter Developer Password.'; return; }
+            statusEl.style.color = '#38BDF8'; statusEl.innerText = 'Verifying and decrypting...';
+            try {
+                const res = await fetch('/api/master-recovery/view', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ developerPassword: pwd, machineId: mid || null })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    statusEl.style.color = '#F87171';
+                    statusEl.innerText = data.error || 'Access denied.';
+                    return;
+                }
+                document.getElementById('masterRecoveryThead').innerHTML = '<tr><th style=""padding:10px;"">Machine ID</th><th style=""padding:10px;"">Restaurant / Name</th><th style=""padding:10px;"">Username</th><th style=""padding:10px;"">Master PIN</th><th style=""padding:10px;"">Master Password</th><th style=""padding:10px;"">Updated</th></tr>';
+                const tbody = document.getElementById('masterRecoveryTbody');
+                if (!data.items || data.items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan=""6"" style=""padding:20px; text-align:center; color:var(--text-muted);"">No Master escrow records found yet.</td></tr>';
+                } else {
+                    tbody.innerHTML = data.items.map(it => `<tr style=""border-bottom:1px solid var(--border-color);"">
+                        <td style=""padding:10px; font-family:monospace; color:#38BDF8;"">${escapeHtml(it.machineId)}</td>
+                        <td style=""padding:10px;"">${escapeHtml(it.restaurantName || '-')}<br><small style=""color:#94A3B8;"">${escapeHtml(it.fullName)}</small></td>
+                        <td style=""padding:10px;"">@${escapeHtml(it.username)}</td>
+                        <td style=""padding:10px; font-weight:700; color:#FBBF24; font-family:monospace;"">${escapeHtml(it.pinCode)} <button onclick=""copyText('${escapeHtml(it.pinCode)}')"" style=""font-size:10px; margin-left:4px; background:#334155; color:white; border:none; border-radius:4px; padding:2px 6px; cursor:pointer;"">Copy</button></td>
+                        <td style=""padding:10px; font-weight:700; color:#34D399; font-family:monospace;"">${escapeHtml(it.password || '-')}</td>
+                        <td style=""padding:10px; color:#94A3B8;"">${formatDate(it.updatedAtUtc)}</td>
+                    </tr>`).join('');
+                }
+                statusEl.style.color = '#34D399';
+                statusEl.innerText = `Unlocked ${data.count} Master record(s). Audit logged.`;
+            } catch (err) {
+                statusEl.style.color = '#F87171';
+                statusEl.innerText = 'Error: ' + err.message;
+            }
+        }
+
+        async function generateOfflineResetCode() {
+            const pwd = document.getElementById('devRecoveryPwd').value;
+            const mid = document.getElementById('devRecoveryMachineId').value.trim();
+            const statusEl = document.getElementById('masterRecoveryStatus');
+            const box = document.getElementById('offlineCodeBox');
+            if (!pwd || !mid) { statusEl.style.color = '#F87171'; statusEl.innerText = 'Enter both Developer Password and Machine ID.'; return; }
+            try {
+                const res = await fetch('/api/master-recovery/offline-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ developerPassword: pwd, machineId: mid })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    statusEl.style.color = '#F87171';
+                    statusEl.innerText = data.error || 'Failed to generate code.';
+                    box.style.display = 'none';
+                    return;
+                }
+                box.style.display = 'block';
+                box.innerHTML = `<strong>Today's Offline Reset Code (${escapeHtml(data.dateUtc)} UTC)</strong> for <span style=""color:#38BDF8;font-family:monospace;"">${escapeHtml(data.machineId)}</span>:<br><span style=""font-size:20px;font-weight:800;color:#FBBF24;font-family:monospace;letter-spacing:2px;"">${escapeHtml(data.recoveryCode)}</span> <button onclick=""copyText('${escapeHtml(data.recoveryCode)}')"" style=""margin-left:8px;background:#0284C7;color:white;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:600;"">Copy</button>`;
+                statusEl.style.color = '#34D399';
+                statusEl.innerText = 'Offline reset code generated and audit logged.';
+            } catch (err) {
+                statusEl.style.color = '#F87171';
+                statusEl.innerText = 'Error: ' + err.message;
+            }
+        }
+
+        async function loadMasterRecoveryAudit() {
+            const pwd = document.getElementById('devRecoveryPwd').value;
+            const statusEl = document.getElementById('masterRecoveryStatus');
+            if (!pwd) { statusEl.style.color = '#F87171'; statusEl.innerText = 'Enter Developer Password to load audit logs.'; return; }
+            try {
+                const res = await fetch('/api/master-recovery/audit?limit=50', { headers: { 'X-Developer-Password': pwd } });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    statusEl.style.color = '#F87171';
+                    statusEl.innerText = data.error || 'Access denied.';
+                    return;
+                }
+                document.getElementById('masterRecoveryThead').innerHTML = '<tr><th style=""padding:10px;"">Time</th><th style=""padding:10px;"">Machine ID</th><th style=""padding:10px;"">Action</th><th style=""padding:10px;"">IP</th><th style=""padding:10px;"" colspan=""2"">Details</th></tr>';
+                document.getElementById('masterRecoveryTbody').innerHTML = (data.logs || []).map(l => `<tr style=""border-bottom:1px solid var(--border-color);"">
+                    <td style=""padding:10px; color:#94A3B8;"">${formatDate(l.createdAtUtc)}</td>
+                    <td style=""padding:10px; font-family:monospace; color:#38BDF8;"">${escapeHtml(l.machineId)}</td>
+                    <td style=""padding:10px; font-weight:700;"">${escapeHtml(l.action)}</td>
+                    <td style=""padding:10px; color:#94A3B8;"">${escapeHtml(l.clientIp || '-')}</td>
+                    <td style=""padding:10px;"" colspan=""2"">${escapeHtml(l.details || '')}</td>
+                </tr>`).join('') || '<tr><td colspan=""6"" style=""padding:20px; text-align:center; color:var(--text-muted);"">No audit records yet.</td></tr>';
+                statusEl.style.color = '#34D399';
+                statusEl.innerText = `Loaded ${data.count} audit entry(ies).`;
+            } catch (err) {
+                statusEl.style.color = '#F87171';
+                statusEl.innerText = 'Error: ' + err.message;
+            }
         }
 
         // Android License Hub Test Alert

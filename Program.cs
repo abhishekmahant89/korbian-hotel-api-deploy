@@ -272,6 +272,7 @@ try
             await HotelSyncEndpoints.EnsureHotelSyncSchemaAsync(db, useSqlite);
             await GuestReportingEndpoints.EnsureGuestReportingSchemaAsync(db, useSqlite);
             await KotCancellationEndpoints.EnsureKotCancellationSchemaAsync(db, useSqlite);
+            await MasterRecoveryEndpoints.EnsureMasterRecoverySchemaAsync(db, useSqlite);
             if (!useSqlite)
             {
                 await db.Database.ExecuteSqlRawAsync(@"
@@ -438,6 +439,7 @@ app.MapLicenseEndpoints();
 app.MapHotelSyncEndpoints(useSqlite);
 app.MapGuestReportingEndpoints(useSqlite);
 app.MapKotCancellationEndpoints(useSqlite);
+app.MapMasterRecoveryEndpoints(builder.Configuration, useSqlite);
 
 // Requirement 7: Health Endpoint
 app.MapGet("/health", () => Results.Ok(new
