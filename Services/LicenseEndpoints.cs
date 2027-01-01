@@ -278,9 +278,5 @@ public static class LicenseEndpoints
             await db.ClearResetHistoryAsync(id);
             return Results.Ok(new { success = true, message = "Reset history cleared." });
         });
-
-        // 19. DEVELOPER WEB PORTAL DASHBOARD (Available at /license and /portal)
-        app.MapGet("/license", () => Results.Content(DeveloperPortal.DeveloperPortalHtml, "text/html; charset=utf-8", System.Text.Encoding.UTF8));
-        app.MapGet("/portal", () => Results.Content(DeveloperPortal.DeveloperPortalHtml, "text/html; charset=utf-8", System.Text.Encoding.UTF8));
     }
 }
