@@ -440,6 +440,7 @@ app.MapHotelSyncEndpoints(useSqlite);
 app.MapGuestReportingEndpoints(useSqlite);
 app.MapKotCancellationEndpoints(useSqlite);
 app.MapMasterRecoveryEndpoints(builder.Configuration, useSqlite);
+app.MapPostgresBackupEndpoints(builder.Configuration, useSqlite);
 
 // Requirement 7: Health Endpoint
 app.MapGet("/health", () => Results.Ok(new
